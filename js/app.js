@@ -36,6 +36,9 @@
     lblDoseShort: 'Usual dose', lblFood: 'With or without food', lblStr: 'Common strengths',
     showMore: 'Show more', showLess: 'Show less',
     whatToExpect: 'What to expect',
+    safePair: 'Generally taken together - no clinically important interaction is known.',
+    checkElsewhere: 'Information here is limited - check a trusted source before deciding:',
+    medscape: 'Medscape checker',
     exp_major: 'Usually avoided or used only under close medical supervision. Serious effects are possible - get medical help if you feel unwell.',
     exp_moderate: 'May need a dose adjustment or monitoring. Tell your doctor or pharmacist if you notice new symptoms.',
     exp_minor: 'Usually of little practical importance; no action normally needed.',
@@ -360,24 +363,29 @@
       var cur = curated(nameA, nameB);
       var names = nameA + ' + ' + nameB;
       var sev = lvl === undefined ? 'none' : SEV[lvl];
+      if (cur && cur.safe) sev = 'none';
       var badge = sev === 'none' ? t('none') : t(sev);
       var html = '<div class="ix-card">' +
         '<span class="ix-badge sev-' + esc(sev) + '">' + esc(badge) + '</span>' +
         '<h3>' + esc(names) + '</h3>';
-      if (sev === 'none') {
+      if (cur && cur.safe) {
+        html += '<p>' + esc(t('safePair')) + '</p>';
+      } else if (sev === 'none') {
         html += '<p>' + esc(t('noIx')) + '</p>';
       }
       if (sev !== 'none' && !cur) {
         html += '<div class="ix-detail"><b>' + esc(t('whatToExpect')) + ':</b> ' + esc(t('exp_' + sev) || '') + '</div>';
       }
       if (cur) {
-        html += '<p>' + esc(cur.en) + '</p>';
+        if (cur.en) html += '<p>' + esc(cur.en) + '</p>';
         if (cur.mech_en) html += '<div class="ix-detail"><b>' + esc(t('reason')) + ':</b> ' + esc(cur.mech_en) + '</div>';
         if (cur.risk_en) html += '<div class="ix-detail"><b>' + esc(t('effect')) + ':</b> ' + esc(cur.risk_en) + '</div>';
         if (cur.mgmt_en) html += '<div class="ix-detail"><b>' + esc(t('mgmt')) + ':</b> ' + esc(cur.mgmt_en) + '</div>';
       }
+      if (!cur) html += '<p class="src">' + esc(t('checkElsewhere')) + '</p>';
       html += '<a class="dlg-link" href="https://www.drugs.com/search.php?searchterm=' +
-        encodeURIComponent(nameA + ' ' + nameB) + '" target="_blank" rel="noopener">' + esc(t('details')) + '</a>';
+        encodeURIComponent(nameA + ' ' + nameB) + '" target="_blank" rel="noopener">' + esc(t('details')) + '</a> ';
+      if (!cur) html += '<a class="dlg-link" href="https://reference.medscape.com/drug-interactionchecker" target="_blank" rel="noopener">' + esc(t('medscape')) + '</a>';
       html += '<p class="src">' + esc(db.src) + ' (CC BY-NC-SA 4.0)' + (sev === 'none' ? '' : ', level: ' + esc(sev)) + '</p></div>';
       box.innerHTML = html;
     }).catch(function () {
