@@ -115,9 +115,9 @@
   function filtered() {
     var q = state.q.trim().toLowerCase();
     return drugs.filter(function (d) {
+      if (q) return d.hay.indexOf(q) !== -1;
       if (state.cat !== 'all' && d.category !== state.cat) return false;
-      if (!q) return true;
-      return d.hay.indexOf(q) !== -1;
+      return true;
     });
   }
 
@@ -140,7 +140,7 @@
         '<span class="cat">' + esc(d.category_en) + '</span></button></li>');
     });
     var extra = 0;
-    if (q.length >= 3 && ixDb && state.cat === 'all') {
+    if (q.length >= 3 && ixDb) {
       var seen = {};
       list.forEach(function (d) { seen[d.generic.toLowerCase()] = 1; });
       for (var i = 0; i < ixDb.names.length && extra < 60; i++) {
