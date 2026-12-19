@@ -34,6 +34,46 @@ FIELDS = {
 }
 MAXLEN = 3000
 
+# Egyptian/INN spellings -> the US label spelling openFDA indexes
+SYNONYMS = {
+    "salbutamol": "albuterol",
+    "cefalexin": "cephalexin",
+    "cefradine": "cephradine",
+    "paracetamol": "acetaminophen",
+    "acetylsalicylic acid": "aspirin",
+    "frusemide": "furosemide",
+    "ciclosporin": "cyclosporine",
+    "adrenaline": "epinephrine",
+    "noradrenaline": "norepinephrine",
+    "pethidine": "meperidine",
+    "rifampicin": "rifampin",
+    "phenobarbitone": "phenobarbital",
+    "amoxycillin": "amoxicillin",
+    "co-trimoxazole": "sulfamethoxazole",
+    "glibenclamide": "glyburide",
+    "indometacin": "indomethacin",
+    "hyoscine": "scopolamine",
+    "oestradiol": "estradiol",
+    "norethisterone": "norethindrone",
+    "hydroxycarbamide": "hydroxyurea",
+    "mesalazine": "mesalamine",
+    "suxamethonium": "succinylcholine",
+    "beclometasone": "beclomethasone",
+    "chlorphenamine": "chlorpheniramine",
+    "lignocaine": "lidocaine",
+    "benzylpenicillin": "penicillin g",
+    "phenoxymethylpenicillin": "penicillin v",
+    "sodium valproate": "valproic acid",
+    "valproate": "valproic acid",
+    "ethinylestradiol": "ethinyl estradiol",
+    "glyceryl trinitrate": "nitroglycerin",
+    "chlortalidone": "chlorthalidone",
+    "colestyramine": "cholestyramine",
+    "aluminium hydroxide": "aluminum hydroxide",
+    "povidone- iodine": "povidone-iodine",
+    "povidone iodine": "povidone-iodine",
+}
+
 
 def query_any(term):
     for field in ("openfda.generic_name", "openfda.substance_name"):
@@ -166,7 +206,13 @@ def main():
         alias = ""
         if "(" in name and name.endswith(")"):
             alias = name[name.index("(") + 1:-1].strip().lower()
-        rec = query_any(base) or (query_any(alias) if alias else None)
+        rec = query_any(base)
+        if not rec and base in SYNONYMS:
+            rec = query_any(SYNONYMS[base])
+        if not rec and alias:
+            rec = query_any(alias)
+            if not rec and alias in SYNONYMS:
+                rec = query_any(SYNONYMS[alias])
         if not rec:
             missing.append(name)
             continue
