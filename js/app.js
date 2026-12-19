@@ -26,7 +26,7 @@
     noIx: 'No known interaction recorded for this pair - check with a pharmacist',
     none: 'No known interaction',
     minor: 'Minor', moderate: 'Moderate', major: 'Major', unknown: 'Unknown',
-    reason: 'Mechanism', effect: 'Expected effect', details: 'Details on Drugs.com',
+    reason: 'Mechanism', effect: 'Expected effect', mgmt: 'What to do', details: 'Details on Drugs.com',
     ddinter: 'DDInter 2.0',
     lblDose: 'Dose and administration', lblPop: 'Pregnancy and specific populations',
     lblGer: 'Elderly', lblPed: 'Children', lblBox: 'Boxed warning',
@@ -374,6 +374,7 @@
         html += '<p>' + esc(cur.en) + '</p>';
         if (cur.mech_en) html += '<div class="ix-detail"><b>' + esc(t('reason')) + ':</b> ' + esc(cur.mech_en) + '</div>';
         if (cur.risk_en) html += '<div class="ix-detail"><b>' + esc(t('effect')) + ':</b> ' + esc(cur.risk_en) + '</div>';
+        if (cur.mgmt_en) html += '<div class="ix-detail"><b>' + esc(t('mgmt')) + ':</b> ' + esc(cur.mgmt_en) + '</div>';
       }
       html += '<a class="dlg-link" href="https://www.drugs.com/search.php?searchterm=' +
         encodeURIComponent(nameA + ' ' + nameB) + '" target="_blank" rel="noopener">' + esc(t('details')) + '</a>';
