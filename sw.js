@@ -1,4 +1,4 @@
-const CACHE = 'medguide-v4';
+const CACHE = 'medguide-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -39,5 +39,4 @@ self.addEventListener('fetch', (e) => {
       }).catch(() => caches.match('./index.html'));
     })
   );
-  return;
 });
