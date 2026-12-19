@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Pull official label sections from DailyMed via openFDA for the top drugs.
+"""Pull official label sections from DailyMed via openFDA for important drugs.
 
-Input : data/egyptian-drugs.csv (names ranked by how many Egyptian products use them)
+Input : data/egyptian-drugs.csv (names grouped by therapeutic section)
 Output: data/labels.json.b64  (gzip+base64 JSON) and data/labels-meta.json
 
-Only the label's own text is stored, section by section, with the effective
-date and set id so the app can show "source: DailyMed, updated <date>".
-Nothing is generated or rewritten.
+Drugs are chosen evenly across every therapeutic section (see select_names),
+not by raw popularity. Only the label's own text is stored, section by
+section, with the effective date so the app can show the source and date.
 """
 import base64
 import collections
@@ -57,27 +57,107 @@ def clean(text):
     return text[:MAXLEN]
 
 
-def top_names(limit=1000):
-    """Rank single-ingredient names by how many Egyptian products carry them."""
-    cnt = collections.Counter()
+SECTIONS = [
+    ("anti-infective", ["ANTIBIOTIC", "PENICILLIN", "CEPHALOSPORIN", "MACROLIDE", "QUINOLONE",
+                        "TETRACYCLINE", "AMINOGLYCOSIDE", "ANTIFUNGAL", "ANTI-VIRAL", "ANTIVIRAL",
+                        "ANTIPROTOZOAL", "ANTI-PROTOZOAL", "ANTI-HELMINTIC", "ANTHELMINTIC",
+                        "ANTIMYCOBACTERIAL", "TUBERCUL", "ANTIMALARIAL", "MALARIA", "ANTIPARASITIC",
+                        "SULFONAMIDE", "ANTISEPTIC", "ANTI-INFECTIVE"]),
+    ("cardiovascular", ["ANTI-HYPERTENSIVE", "ANTIHYPERTENSIVE", "ANTI-ARRHYTHMIC", "ANTIARRHYTHMIC",
+                        "ANTI-ANGINAL", "ANTI-ISCHEMIC", "ANGIOTENSIN", "BETA BLOCKER", "CALCIUM CHANNEL",
+                        "ACE INHIBITOR", "DIURETIC", "ANTICOAGULANT", "ANTIPLATELET", "THROMBO",
+                        "ANTIHYPERLIPIDEMIC", "LIPID", "STATIN", "HAEMATINIC", "HEMATINIC", "HEMOSTATIC",
+                        "ANTI-ANAEMIC", "ANTIANEMIC", "BLOOD", "CHOLESTEROL", "VASODILATOR", "CARDIAC"]),
+    ("cns-pain", ["PSYCHIATRIC", "ANTI-EPILEPTIC", "ANTIEPILEPTIC", "ANTI-PARKINSON", "ANTIPARKINSON",
+                  "ANTI-MIGRAINE", "ANTIMIGRAINE", "ANTIDEPRESSANT", "ANXIOLYTIC", "SEDATIVE", "HYPNOTIC",
+                  "ANTIPSYCHOTIC", "NEURO", "ANALGESIC", "OPIOID", "ANAESTHETIC", "ANESTHETIC",
+                  "MUSCLE RELAXANT", "ADHD", "NOOTROPIC", "ANTIVERTIGO"]),
+    ("endocrine-metabolic", ["ANTI-DIABETIC", "ANTIDIABETIC", "INSULIN", "THYROID", "CORTICOSTEROID",
+                             "GLUCOCORTICOID", "HORMONE", "OSTEOPOROSIS", "BONE", "CORTISONE",
+                             "GROWTH HORMONE", "WEIGHT LOSS", "OBESITY"]),
+    ("gastrointestinal", ["PEPTIC ULCER", "LAXATIVE", "ANTIEMETIC", "ANTIDIARRHEAL", "ANTIDIARRHOEAL",
+                          "ANTISPASMODIC", "DIGESTIVE", "LIVER", "ANTACID", "GASTRO", "HEPAT",
+                          "INFLAMMATORY BOWEL", "PROBIOTIC", "APPETITE"]),
+    ("respiratory-allergy", ["BRONCHODILATOR", "COUGH", "COLD PRODUCTS", "ANTI-HISTAMINE", "ANTIHISTAMINE",
+                             "ANTI-ALLERGIC", "ANTIALlERGIC", "NASAL", "RESPIRATORY", "LEUKOTRIENE",
+                             "EXPECTORANT", "MUCOLYTIC"]),
+    ("dermatology", ["ANTI-ACNE", "ANTIACNE", "PSORIASIS", "ECZEMA", "SCABICID", "ANTI-SCABIES",
+                     "SKIN CARE.ANTI", "TOPICAL CORTICOID", "ANTIFUNGAL", "KERATOLYTIC", "VITILIGO"]),
+    ("musculoskeletal", ["NSAID", "ANTI-RHEUMATIC", "ANTIRHEUMATIC", "GOUT", "RHEUMATOID",
+                         "ANTI-INFLAMMATORY", "MASSAGE"]),
+    ("urology-kidney", ["URINARY", "PROSTATE", "UROLOG", "KIDNEY", "NEPHRO", "ERECTILE",
+                        "BENIGN PROSTATIC"]),
+    ("eye-ent", ["EYE", "EAR", "OPHTHALM", "OTIC", "OTOLOG"]),
+    ("oncology-immunology", ["ANTINEOPLASTIC", "IMMUNOSUPPRESSANT", "IMMUNOSUPPRESSIVE", "IMMUNOTHERAPY",
+                             "IMMUNOGLOBULIN", "CYTOTOXIC", "VACCINE", "IMMUNE", "ALLERGEN"]),
+    ("vitamins-minerals", ["MULTIVITAMIN", "MULTI-VITAMIN", "VITAMIN", "IRON SUPPLEMENT", "CALCIUM",
+                           "MINERAL", "FOLIC", "ELECTROLYTE", "SUPPLEMENT"]),
+    ("obstetrics-gynecology", ["VAGINAL", "CONTRACEPTIVE", "UTERINE", "MENSTRUAL", "UTERO", "TOCOLYTIC"]),
+]
+
+NON_DRUG = ["MILK", "FORMULA", "CANDY", "CHOCOLATE", "TEA ", "JUICE", "WATER", "HONEY", "SYRUP FOOD",
+            "SOAP", "SHAMPOO", "CREAM BASE", "OIL ", "SALINE", "PLASMA SUB", "VACCINE", "SERUM"]
+COSMETIC_ONLY = ["SKIN CARE", "HAIR CARE", "SUN BLOCK", "SUNSCREEN", "SOAP", "MOISTUR", "WHITENING",
+                 "MAKEUP", "COSMETIC", "PERFUME", "SHAMPOO", "NAIL", "DEODORANT", "LUBRICANT"]
+
+
+def section_of(cls):
+    up = cls.upper()
+    for name, keys in SECTIONS:
+        for k in keys:
+            if k in up:
+                return name
+    return None
+
+
+def select_names(limit=1000):
+    """Important drugs spread across every therapeutic section.
+
+    Each name is placed in one section from its Egyptian drug_class, ranked by
+    how many Egyptian products carry it, then drawn round-robin across the
+    sections so every specialty gets its share (one from each, then a second
+    from each, and so on). Cosmetics-only rows are skipped.
+    """
+    sections = collections.defaultdict(collections.Counter)
     with open("data/egyptian-drugs.csv", encoding="utf-8", errors="replace") as f:
         for row in csv.DictReader(f):
             sci = (row.get("scientific_name") or "").strip()
             if not sci or "+" in sci:
                 continue
-            if not re.match(r"^[A-Za-z][A-Za-z0-9 ()\-\./,]*$", sci):
+            if not re.match(r"^[A-Za-z][A-Za-z0-9 ()\-.,/]*$", sci):
                 continue
             if len(sci) < 3 or len(sci) > 48:
                 continue
-            cnt[sci.upper()] += 1
-    out = []
-    for key, _c in cnt.most_common(limit):
-        out.append(key if "(" in key else key.title())
+            if any(w in sci.upper() for w in NON_DRUG):
+                continue
+            cls = (row.get("drug_class") or "").upper()
+            if any(c in cls for c in COSMETIC_ONLY) and not section_of(cls):
+                continue
+            sec = section_of(cls)
+            if not sec:
+                continue
+            sections[sec][sci.upper()] += 1
+
+    queues = {sec: [n for n, _c in cnt.most_common()] for sec, cnt in sections.items()}
+    sec_order = sorted(queues, key=lambda c: -len(queues[c]))
+
+    out, seen = [], set()
+    i = 0
+    while len(out) < limit and any(len(queues[c]) > i for c in sec_order):
+        for c in sec_order:
+            if i < len(queues[c]) and len(out) < limit:
+                name = queues[c][i]
+                if name not in seen:
+                    seen.add(name)
+                    out.append(name)
+        i += 1
+    print("sections=%d names=%d" % (len(sec_order), len(out)), flush=True)
+    print("per-section: " + ", ".join("%s=%d" % (c, len(queues[c])) for c in sec_order), flush=True)
     return out
 
 
 def main():
-    names = top_names(1000)
+    names = select_names(1000)
     print("names=%d" % len(names), flush=True)
     out = {}
     missing = []
