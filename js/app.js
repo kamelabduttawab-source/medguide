@@ -4,12 +4,22 @@
   var STR = {
     ar: {
       tagline: 'دليل دواء أوفلاين — للاستعلام فقط',
-      tabs: { drugs: 'الأدوية', interactions: 'تداخل الأدوية', sections: 'الأقسام' },
+      tabs: { drugs: 'الأدوية', interactions: 'تداخل الأدوية', egypt: 'الدليل المصري', sections: 'الأقسام' },
       search: 'ابحث بالاسم العلمي أو التجاري...',
       all: 'الكل',
       noResults: 'مفيش دواء بالاسم ده',
       generic: 'الاسم العلمي', brands: 'أسماء تجارية شائعة', category: 'التصنيف',
       use: 'الاستخدام', warnings: 'تنبيهات', more: 'اقرأ المزيد على DailyMed ↗',
+      egTab: 'الدليل المصري',
+      egTitle: 'الدليل المصري للأدوية',
+      egIntro: 'كل الأسماء العلمية المسجّلة في السوق المصري (مأخوذة من سجل هيئة الدواء). التحميل مرة واحدة (~3.6 ميجا) وبعدها يشتغل أوفلاين.',
+      egLoad: 'تحميل الدليل',
+      egLoading: 'بيحمّل ويفهرس...',
+      egLoaded: 'جاهز — X اسم علمي',
+      egSearch: 'ابحث بالاسم العلمي...',
+      egBrands: 'أسماء تجارية في مصر',
+      egEda: 'اتأكد من التسجيل على موقع هيئة الدواء ↗',
+      egFailed: 'التحميل فشل. اتأكد من النت وجرب تاني.',
       ixTitle: 'فحص تداخل الأدوية',
       ixHint: 'اكتب اسم دوائين (علمي أو تجاري) وشوف هل في تداخل معروف بينهم',
       lblA: 'الدواء الأول', lblB: 'الدواء الثاني', check: 'افحص التداخل',
@@ -26,12 +36,21 @@
     },
     en: {
       tagline: 'Offline drug guide — information only',
-      tabs: { drugs: 'Drugs', interactions: 'Interactions', sections: 'Sections' },
+      tabs: { drugs: 'Drugs', interactions: 'Interactions', egypt: 'Egypt index', sections: 'Sections' },
       search: 'Search generic or brand name...',
       all: 'All',
       noResults: 'No drug matches that name',
       generic: 'Generic name', brands: 'Common brand names', category: 'Category',
       use: 'Use', warnings: 'Warnings', more: 'Read more on DailyMed ↗',
+      egTitle: 'Egypt drug index',
+      egIntro: 'Every registered scientific name in the Egyptian market (from the EDA registry). Downloads once (~3.6 MB), then works offline.',
+      egLoad: 'Download index',
+      egLoading: 'Downloading and indexing...',
+      egLoaded: 'Ready — X scientific names',
+      egSearch: 'Search by scientific name...',
+      egBrands: 'Egyptian brand names',
+      egEda: 'Check registration on the EDA site ↗',
+      egFailed: 'The download failed. Check your connection and try again.',
       ixTitle: 'Drug interaction check',
       ixHint: 'Type two drugs (generic or brand) to see if a known interaction exists',
       lblA: 'First drug', lblB: 'Second drug', check: 'Check interaction',
@@ -56,10 +75,12 @@
   };
 
   var drugs = [], interactions = [], byId = {};
-  var state = { lang: localStorage.getItem('mg-lang') || 'ar', view: 'drugs', cat: 'all', q: '' };
+  var state = { lang: localStorage.getItem('mg-lang') || 'ar', view: 'drugs', cat: 'all', q: '', eg: [], egq: '' };
+  var EG_SRC = 'https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv';
+  var EG_KEY = 'mg-eg-index-v1';
 
   function $(s) { return document.querySelector(s); }
-  function t(k) { return STR[state.lang][k]; }
+  function t(k) { return STR[state.lang][k] || k; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
   function loadJson(path) {
@@ -85,6 +106,10 @@
     $('#langBtn').textContent = (L === 'ar') ? 'EN' : 'ع';
     $('#tagline').textContent = t('tagline');
     document.querySelectorAll('.tab').forEach(function (b) { b.textContent = t('tabs')[b.dataset.view]; });
+    $('#egTitle').textContent = t('egTitle');
+    $('#egIntro').textContent = t('egIntro');
+    $('#egSearch').placeholder = t('egSearch');
+    if (!state.eg.length) $('#egBtn').textContent = t('egLoad');
     $('#search').placeholder = t('search');
     $('#noResults').textContent = t('noResults');
     $('#ixTitle').textContent = t('ixTitle');
@@ -210,10 +235,102 @@
       '<p class="src">' + esc(found.source) + '</p></div>';
   }
 
+  function egParseCsv(text) {
+    var lines = text.split('\n');
+    var head = lines[0].split(',');
+    var iName = head.indexOf('scientific_name');
+    var iBrand = head.indexOf('commercial_name_en');
+    if (iName < 0) return [];
+    var seen = {}, out = [];
+    for (var i = 1; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line) continue;
+      var cols = line.split(',');
+      var name = (cols[iName] || '').trim();
+      if (!name || name.indexOf('+') !== -1) continue;
+      if (/[0-9\/]/.test(name)) continue;
+      if (name.length < 3 || name.length > 48) continue;
+      if (!/^[A-Za-z ()\,.\-]+$/.test(name)) continue;
+      var key = name.toUpperCase();
+      var brand = (cols[iBrand] || '').trim();
+      if (!seen[key]) { seen[key] = { g: name, b: [] }; out.push(seen[key]); }
+      if (brand && seen[key].b.length < 2 && seen[key].b.indexOf(brand) === -1) seen[key].b.push(brand);
+    }
+    out.sort(function (a, b) { return a.g.localeCompare(b.g); });
+    return out;
+  }
+
+  function egSave() {
+    try { localStorage.setItem(EG_KEY, JSON.stringify(state.eg)); } catch (e) {}
+  }
+
+  function egRestore() {
+    try {
+      var raw = localStorage.getItem(EG_KEY);
+      if (raw) { state.eg = JSON.parse(raw); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  function egRenderList() {
+    var q = state.egq.trim().toLowerCase();
+    var list = state.eg;
+    if (q) {
+      list = list.filter(function (d) {
+        if (d.g.toLowerCase().indexOf(q) !== -1) return true;
+        return d.b.some(function (b) { return b.toLowerCase().indexOf(q) !== -1; });
+      });
+    }
+    var ul = $('#egList');
+    var slice = list.slice(0, 200);
+    ul.innerHTML = slice.map(function (d, idx) {
+      return '<li><button class="drug-row" data-eg="' + idx + '" type="button">' +
+        '<span class="gen">' + esc(d.g) + '</span>' +
+        '<span class="brand">' + esc(d.b[0] || '') + '</span></button></li>';
+    }).join('');
+    ul.querySelectorAll('.drug-row').forEach(function (btn) {
+      btn.addEventListener('click', function () { egOpen(list[+btn.dataset.eg]); });
+    });
+    $('#egCount').textContent = list.length + ' / ' + state.eg.length;
+  }
+
+  function egOpen(d) {
+    $('#dlgTitle').textContent = d.g;
+    var body = '';
+    if (d.b.length) {
+      body += '<div class="dlg-block"><h3>' + esc(t('egBrands')) + '</h3><p>' +
+        d.b.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>';
+    }
+    body += '<a class="dlg-link" href="' + dailyLink({ generic: d.g }) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a> ';
+    body += '<a class="dlg-link" href="https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx" target="_blank" rel="noopener">' + esc(t('egEda')) + '</a>';
+    $('#dlgBody').innerHTML = body;
+    var dlg = $('#drugDialog');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+
+  function egLoad(btn) {
+    btn.disabled = true;
+    btn.textContent = t('egLoading');
+    fetch(EG_SRC).then(function (r) { return r.text(); }).then(function (txt) {
+      state.eg = egParseCsv(txt);
+      egSave();
+      btn.classList.add('hidden');
+      $('#egTools').classList.remove('hidden');
+      $('#egSearch').value = '';
+      state.egq = '';
+      $('#egLoaded').textContent = t('egLoaded').replace('X', state.eg.length);
+      egRenderList();
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = t('egLoad');
+      $('#egLoaded').textContent = t('egFailed');
+    });
+  }
+
   function showView(v) {
     state.view = v;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.view === v); });
-    ['drugs', 'interactions', 'sections'].forEach(function (k) {
+    ['drugs', 'interactions', 'egypt', 'sections'].forEach(function (k) {
       $('#view-' + k).classList.toggle('hidden', k !== v);
     });
   }
@@ -236,6 +353,14 @@
       b.addEventListener('click', function () { showView(b.dataset.view); });
     });
     $('#search').addEventListener('input', function (e) { state.q = e.target.value; renderList(); });
+    $('#egBtn').addEventListener('click', function () { egLoad($('#egBtn')); });
+    $('#egSearch').addEventListener('input', function (e) { state.egq = e.target.value; egRenderList(); });
+    if (egRestore()) {
+      $('#egBtn').classList.add('hidden');
+      $('#egTools').classList.remove('hidden');
+      $('#egLoaded').textContent = t('egLoaded').replace('X', state.eg.length);
+      egRenderList();
+    }
     $('#ixCheck').addEventListener('click', checkIx);
     $('#dlgClose').addEventListener('click', function () { $('#drugDialog').close(); });
     $('#discOk').addEventListener('click', function () {
