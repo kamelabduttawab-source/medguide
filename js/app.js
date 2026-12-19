@@ -31,8 +31,10 @@
     lblDose: 'Dose and administration', lblPop: 'Pregnancy and specific populations',
     lblGer: 'Elderly', lblPed: 'Children', lblBox: 'Boxed warning',
     lblCi: 'Contraindications', lblWarn: 'Warnings', lblForms: 'Dosage forms and strengths',
-    lblPreg: 'Pregnancy', lblLac: 'Breastfeeding',
+    lblPreg: 'Pregnancy', lblLac: 'Breastfeeding', lblSide: 'Common side effects',
     lblSrc: 'Source: DailyMed via openFDA - label updated',
+    lblDoseShort: 'Usual dose', lblFood: 'With or without food', lblStr: 'Common strengths',
+    showMore: 'Show more', showLess: 'Show less',
     note: 'For healthcare professionals only - interaction data from DDInter 2.0 (CC BY-NC-SA 4.0), a curated open database. Not a substitute for clinical judgement.',
     sectionsTitle: 'Medical sectors',
     pharmacy: 'Pharmacy', nursing: 'Nursing', medicine: 'Medicine', dentistry: 'Dentistry',
@@ -167,8 +169,6 @@
     });
   }
 
-  /* ---------- DailyMed label sections (top 1000) ---------- */
-
   function ensureLabels() {
     if (labelsDb) return Promise.resolve(labelsDb);
     if (labelsLoading) return labelsLoading;
@@ -201,12 +201,26 @@
     return labelsDb.idx[base] || null;
   }
 
+  function block(label, text) {
+    if (!text) return '';
+    return '<div class="dlg-block"><h3>' + esc(label) + '</h3><p>' + esc(text) + '</p></div>';
+  }
+
+  function labelShort(e) {
+    var html = '';
+    html += block(t('lblDoseShort'), e.dose_short);
+    html += block(t('lblFood'), e.food);
+    html += block(t('lblSide'), e.side_short);
+    html += block(t('lblStr'), e.str);
+    return html;
+  }
+
   function labelHtml(e) {
     if (!e) return '';
     var rows = [
       ['lblDose', e.dose], ['lblForms', e.forms], ['lblPop', e.pop], ['lblPreg', e.preg],
       ['lblLac', e.lac], ['lblGer', e.ger], ['lblPed', e.ped], ['lblBox', e.box],
-      ['lblCi', e.ci], ['lblWarn', e.warn]
+      ['lblCi', e.ci], ['lblWarn', e.warn], ['lblSide', e.side]
     ];
     var html = '';
     rows.forEach(function (r) {
@@ -220,7 +234,24 @@
     ensureLabels().then(function () {
       var e = labelFor(name);
       if (!e) return;
-      host.insertAdjacentHTML('beforeend', labelHtml(e));
+      var short = labelShort(e);
+      var full = labelHtml(e);
+      var html = '';
+      if (short) {
+        html += short + '<button type="button" class="ghost more-btn">' + esc(t('showMore')) + '</button>';
+        html += '<div class="full hidden">' + full + '</div>';
+      } else {
+        html += full;
+      }
+      host.insertAdjacentHTML('beforeend', html);
+      var btn = host.querySelector('.more-btn');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var box = host.querySelector('.full');
+          var hidden = box.classList.toggle('hidden');
+          btn.textContent = hidden ? t('showMore') : t('showLess');
+        });
+      }
     }).catch(function () {});
   }
 
@@ -257,8 +288,6 @@
     var dlg = $('#drugDialog');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
-
-  /* ---------- full interaction database (DDInter 2.0) ---------- */
 
   function ensureIx() {
     if (ixDb) return Promise.resolve(ixDb);
@@ -347,8 +376,6 @@
     });
   }
 
-  /* ---------- suggestions on every search field ---------- */
-
   function namePool() {
     var out = [];
     if (ixDb) out = out.concat(ixDb.names);
@@ -374,7 +401,13 @@
         if (l.indexOf(' ' + q) !== -1 || l.indexOf('+' + q) !== -1) { contains.push(n); continue; }
         if (l.indexOf(q) !== -1 && l.indexOf('+') === -1) contains.push(n);
       }
-      var out = exact.concat(starts, contains).slice(0, 10);
+      var merged = exact.concat(starts, contains), out = [], seenOut = {};
+      for (var j = 0; j < merged.length && out.length < 10; j++) {
+        var key = merged[j].toLowerCase();
+        if (seenOut[key]) continue;
+        seenOut[key] = 1;
+        out.push(merged[j]);
+      }
       if (!out.length) { hide(); return; }
       list.innerHTML = out.map(function (n) {
         return '<div class="sug-item" data-v="' + esc(n) + '">' + esc(n) + '</div>';
@@ -397,8 +430,6 @@
     });
     input.addEventListener('blur', function () { setTimeout(hide, 120); });
   }
-
-  /* ---------- Egypt index (EDA registry, downloaded once) ---------- */
 
   function egParseCsv(text) {
     var lines = text.split('\n');
