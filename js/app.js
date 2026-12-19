@@ -64,7 +64,7 @@
     'https://cdn.jsdelivr.net/gh/karem505/egyptian-drug-database@main/data/egyptian-drugs.csv',
     'https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv'
   ];
-  var EG_KEY = 'mg-eg-index-v2';
+  var EG_KEY = 'mg-eg-index-v3';
 
   function $(s) { return document.querySelector(s); }
   function t(k) { return T[k]; }
@@ -271,9 +271,15 @@
     var parts = [];
     parts.push('<div class="dlg-block"><h3>' + esc(t('generic')) + '</h3><p>' + esc(name) + '</p></div>');
     if (eg) {
+      if (eg.c) parts.push('<div class="dlg-block"><h3>' + esc(t('category')) + '</h3><p>' + esc(eg.c) + '</p></div>');
+      if (eg.s && eg.s.length) {
+        parts.push('<div class="dlg-block"><h3>' + esc(t('egStr')) + '</h3><p>' +
+          eg.s.map(function (x) { return '<span class="brand-chip">' + esc(x) + '</span>'; }).join(' ') + '</p></div>');
+      }
       parts.push('<div class="dlg-block"><h3>' + esc(t('egBrands')) + '</h3><p>' +
         eg.b.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>');
     }
+    parts.push('<div class="dlg-block"><h3>Interactions</h3><p>Use the Interactions tab to check this drug against another one.</p></div>');
     parts.push('<a class="dlg-link" href="' + dailyLink(name) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a>');
     var body = $('#dlgBody');
     body.innerHTML = parts.join('');
@@ -454,6 +460,7 @@
     var head = lines[0].split(',');
     var iName = head.indexOf('scientific_name');
     var iBrand = head.indexOf('commercial_name_en');
+    var iClass = head.indexOf('drug_class');
     if (iName < 0) return [];
     var seen = {}, out = [];
     for (var i = 1; i < lines.length; i++) {
@@ -467,7 +474,9 @@
       if (!/^[A-Za-z ()\,.\-+]+$/.test(name)) continue;
       var key = name.toUpperCase();
       var brand = (cols[iBrand] || '').trim();
-      if (!seen[key]) { seen[key] = { g: name, b: [], s: [] }; out.push(seen[key]); }
+      if (!seen[key]) { seen[key] = { g: name, b: [], s: [], c: '' }; out.push(seen[key]); }
+      var cls = iClass >= 0 ? (cols[iClass] || '').trim() : '';
+      if (cls && !seen[key].c && cls.length < 80) seen[key].c = cls;
       if (brand && seen[key].b.length < 2 && seen[key].b.indexOf(brand) === -1) seen[key].b.push(brand);
       var re = /(\d+(?:\.\d+)?\s?(?:MG|MCG|G|ML|IU|%))(?:\s?\/\s?(?:\d+(?:\.\d+)?\s?(?:ML|G)))?/gi;
       var m;
