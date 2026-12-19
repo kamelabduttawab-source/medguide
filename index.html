@@ -1,14 +1,25 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MedGuide — دليل الدواء</title>
+<title>MedGuide — Offline drug guide for healthcare professionals</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/styles.css">
+<style>
+.sug{display:none;position:absolute;z-index:30;left:0;right:0;margin-top:4px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.field{position:relative}
+.sug-item{padding:10px 12px;font-size:.95rem;cursor:pointer;border-bottom:1px solid var(--line)}
+.sug-item:last-child{border-bottom:none}
+.sug-item:hover{background:var(--brand-soft)}
+.sug-sub{display:block;font-size:.75rem;color:var(--muted)}
+.ix-detail{font-size:.9rem;margin-top:8px;line-height:1.6}
+</style>
 </head>
 <body>
 
@@ -20,7 +31,6 @@
       <p id="tagline" class="tagline"></p>
     </div>
   </div>
-  <button id="langBtn" class="ghost" type="button" aria-label="language">EN</button>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -43,13 +53,15 @@
   <section id="view-interactions" class="view hidden">
     <h2 id="ixTitle"></h2>
     <p class="hint" id="ixHint"></p>
-    <label class="field"><span id="lblA"></span>
-      <input id="ixA" list="drugOptions" autocomplete="off" spellcheck="false"></label>
-    <label class="field"><span id="lblB"></span>
-      <input id="ixB" list="drugOptions" autocomplete="off" spellcheck="false"></label>
-    <datalist id="drugOptions"></datalist>
+    <div class="field"><span id="lblA"></span>
+      <input id="ixA" autocomplete="off" spellcheck="false">
+      <div id="sugA" class="sug"></div></div>
+    <div class="field"><span id="lblB"></span>
+      <input id="ixB" autocomplete="off" spellcheck="false">
+      <div id="sugB" class="sug"></div></div>
     <button id="ixCheck" class="primary" type="button"></button>
     <div id="ixResult" class="result"></div>
+    <p id="ixNote" class="hint"></p>
   </section>
 
   <section id="view-egypt" class="view hidden">
@@ -100,14 +112,6 @@
   </div>
   <div id="dlgBody"></div>
 </dialog>
-
-<div id="disclaimer" class="overlay hidden" role="alertdialog" aria-modal="true">
-  <div class="overlay-card">
-    <h2 id="discTitle"></h2>
-    <p id="discText"></p>
-    <button id="discOk" class="primary" type="button"></button>
-  </div>
-</div>
 
 <script src="js/app.js"></script>
 </body>
