@@ -92,7 +92,7 @@
     $('#ixNote').textContent = t('note');
   }
 
-  /* ---------- curated 59-drug list ---------- */
+  /* ---------- curated drug list ---------- */
 
   function renderChips() {
     var cats = {};
@@ -117,19 +117,66 @@
     });
   }
 
+  function egFind(name) {
+    var l = name.toLowerCase();
+    var hit = state.eg.find(function (e) { return e.g.toLowerCase() === l; });
+    if (hit) return hit;
+    return state.eg.find(function (e) { return e.g.toLowerCase().indexOf(l) !== -1 || l.indexOf(e.g.toLowerCase()) !== -1; }) || null;
+  }
+
   function renderList() {
     var list = filtered();
+    var q = state.q.trim().toLowerCase();
     var ul = $('#drugList');
-    $('#noResults').classList.toggle('hidden', list.length > 0);
-    ul.innerHTML = list.map(function (d) {
-      return '<li><button class="drug-row" data-id="' + esc(d.id) + '" type="button">' +
+    var rows = [];
+    list.forEach(function (d) {
+      rows.push('<li><button class="drug-row" data-id="' + esc(d.id) + '" type="button">' +
         '<span class="gen">' + esc(d.generic) + '</span>' +
         '<span class="brand">' + esc(d.generic_ar) + ' - ' + esc(d.brands.join(', ')) + '</span>' +
-        '<span class="cat">' + esc(d.category_en) + '</span></button></li>';
-    }).join('');
-    ul.querySelectorAll('.drug-row').forEach(function (b) {
-      b.addEventListener('click', function () { openDrug(byId[b.dataset.id]); });
+        '<span class="cat">' + esc(d.category_en) + '</span></button></li>');
     });
+    var extra = 0;
+    if (q.length >= 3 && ixDb && state.cat === 'all') {
+      var seen = {};
+      list.forEach(function (d) { seen[d.generic.toLowerCase()] = 1; });
+      for (var i = 0; i < ixDb.names.length && extra < 60; i++) {
+        var n = ixDb.names[i];
+        var l = n.toLowerCase();
+        if (seen[l]) continue;
+        if (l.indexOf(q) === -1) continue;
+        seen[l] = 1; extra++;
+        var eg = egFind(n);
+        rows.push('<li><button class="drug-row" data-ix="' + i + '" type="button">' +
+          '<span class="gen">' + esc(n) + '</span>' +
+          '<span class="brand">' + esc(eg && eg.b[0] ? eg.b[0] : '') + '</span>' +
+          '<span class="cat">' + esc(eg ? 'Egypt' : 'index') + '</span></button></li>');
+      }
+    }
+    $('#noResults').classList.toggle('hidden', rows.length > 0);
+    ul.innerHTML = rows.join('');
+    ul.querySelectorAll('.drug-row').forEach(function (b) {
+      if (b.dataset.ix !== undefined) {
+        b.addEventListener('click', function () { openIxDrug(+b.dataset.ix); });
+      } else {
+        b.addEventListener('click', function () { openDrug(byId[b.dataset.id]); });
+      }
+    });
+  }
+
+  function openIxDrug(i) {
+    var name = ixDb.names[i];
+    var eg = egFind(name);
+    $('#dlgTitle').textContent = name;
+    var parts = [];
+    parts.push('<div class="dlg-block"><h3>' + esc(t('generic')) + '</h3><p>' + esc(name) + '</p></div>');
+    if (eg) {
+      parts.push('<div class="dlg-block"><h3>' + esc(t('egBrands')) + '</h3><p>' +
+        eg.b.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>');
+    }
+    parts.push('<a class="dlg-link" href="' + dailyLink(name) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a>');
+    $('#dlgBody').innerHTML = parts.join('');
+    var dlg = $('#drugDialog');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
 
   function openDrug(d) {
