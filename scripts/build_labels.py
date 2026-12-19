@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Pull official label sections from DailyMed via openFDA for important drugs.
-
-Input : data/egyptian-drugs.csv (names grouped by therapeutic section)
-Output: data/labels.json.b64  (gzip+base64 JSON) and data/labels-meta.json
-"""
+"""Pull official label sections from DailyMed via openFDA for important drugs."""
 import base64
 import collections
 import csv
@@ -17,6 +13,7 @@ import urllib.request
 
 API = "https://api.fda.gov/drug/label.json"
 FIELDS = {
+    "indications_and_usage": "use",
     "dosage_and_administration": "dose",
     "dosage_forms_and_strengths": "forms",
     "use_in_specific_populations": "pop",
