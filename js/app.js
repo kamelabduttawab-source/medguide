@@ -1,80 +1,48 @@
 (function () {
   'use strict';
 
-  var STR = {
-    ar: {
-      tagline: 'دليل دواء أوفلاين — للاستعلام فقط',
-      tabs: { drugs: 'الأدوية', interactions: 'تداخل الأدوية', egypt: 'الدليل المصري', sections: 'الأقسام' },
-      search: 'ابحث بالاسم العلمي أو التجاري...',
-      all: 'الكل',
-      noResults: 'مفيش دواء بالاسم ده',
-      generic: 'الاسم العلمي', brands: 'أسماء تجارية شائعة', category: 'التصنيف',
-      use: 'الاستخدام', warnings: 'تنبيهات', more: 'اقرأ المزيد على DailyMed ↗',
-      egTitle: 'الدليل المصري للأدوية',
-      egIntro: 'كل الأسماء العلمية المسجّلة في السوق المصري (مأخوذة من سجل هيئة الدواء). التحميل مرة واحدة (~٣.٦ ميجا) وبعدها يشتغل أوفلاين.',
-      egLoad: 'تحميل الدليل',
-      egLoading: 'بيحمّل ويفهرس...',
-      egLoaded: 'جاهز — X اسم علمي',
-      egSearch: 'ابحث بالاسم العلمي...',
-      egBrands: 'أسماء تجارية في مصر',
-      egEda: 'اتأكد من التسجيل على موقع هيئة الدواء ↗',
-      egFailed: 'التحميل فشل. اتأكد من النت وجرب تاني.',
-      ixTitle: 'فحص تداخل الأدوية',
-      ixHint: 'اكتب اسم دوائين (علمي أو تجاري) وشوف هل في تداخل معروف بينهم',
-      lblA: 'الدواء الأول', lblB: 'الدواء الثاني', check: 'افحص التداخل',
-      unknownDrug: 'مش لاقي الدواء "X" في القاعدة — جرّب الاسم العلمي أو التجاري',
-      sameDrug: 'اخترت نفس الدواء مرتين',
-      noIx: 'مفيش تداخل معروف بينهم في قاعدة البيانات — اسأل الصيدلي للتأكيد',
-      sectionsTitle: 'أقسام القطاع الطبي',
-      pharmacy: 'الصيدلة', nursing: 'التمريض', medicine: 'الطب البشري', dentistry: 'طب الأسنان',
-      pharmacyText: 'قاعدة الأدوية كاملة: بحث، تصنيفات وفحص تداخل',
-      soon: 'قريبًا',
-      discTitle: 'تنبيه مهم',
-      discText: 'المحتوى هنا للتوعية والمعلومة العامة فقط، ومش بديل عن الطبيب أو الصيدلي. الجرعات والتشخيص قرار الطبيب المعالج.',
-      discOk: 'فهمت', daily: 'DailyMed'
-    },
-    en: {
-      tagline: 'Offline drug guide — information only',
-      tabs: { drugs: 'Drugs', interactions: 'Interactions', egypt: 'Egypt index', sections: 'Sections' },
-      search: 'Search generic or brand name...',
-      all: 'All',
-      noResults: 'No drug matches that name',
-      generic: 'Generic name', brands: 'Common brand names', category: 'Category',
-      use: 'Use', warnings: 'Warnings', more: 'Read more on DailyMed ↗',
-      egTitle: 'Egypt drug index',
-      egIntro: 'Every registered scientific name in the Egyptian market (from the EDA registry). Downloads once (~3.6 MB), then works offline.',
-      egLoad: 'Download index',
-      egLoading: 'Downloading and indexing...',
-      egLoaded: 'Ready — X scientific names',
-      egSearch: 'Search by scientific name...',
-      egBrands: 'Egyptian brand names',
-      egEda: 'Check registration on the EDA site ↗',
-      egFailed: 'The download failed. Check your connection and try again.',
-      ixTitle: 'Drug interaction check',
-      ixHint: 'Type two drugs (generic or brand) to see if a known interaction exists',
-      lblA: 'First drug', lblB: 'Second drug', check: 'Check interaction',
-      unknownDrug: 'Drug "X" is not in the database — try the generic or brand name',
-      sameDrug: 'You picked the same drug twice',
-      noIx: 'No known interaction in the database for this pair — confirm with a pharmacist',
-      sectionsTitle: 'Medical sectors',
-      pharmacy: 'Pharmacy', nursing: 'Nursing', medicine: 'Medicine', dentistry: 'Dentistry',
-      pharmacyText: 'The full drug database: search, categories and interaction check',
-      soon: 'Coming soon',
-      discTitle: 'Important notice',
-      discText: 'This content is for general information and education only and is not a substitute for a doctor or pharmacist.',
-      discOk: 'Got it', daily: 'DailyMed'
-    }
+  var T = {
+    tagline: 'Offline drug guide - for healthcare professionals only',
+    tabs: { drugs: 'Drugs', interactions: 'Interactions', egypt: 'Egypt index', sections: 'Sections' },
+    search: 'Search generic or brand name...',
+    all: 'All',
+    noResults: 'No drug matches that name',
+    generic: 'Generic name', brands: 'Common brand names', category: 'Category',
+    use: 'Use', warnings: 'Warnings', more: 'Read more on DailyMed',
+    egTitle: 'Egypt drug index',
+    egIntro: 'Every registered scientific name in the Egyptian market (from the EDA registry). Downloads once, then works offline.',
+    egLoad: 'Download index',
+    egLoading: 'Downloading and indexing...',
+    egLoaded: 'Ready - X scientific names',
+    egSearch: 'Search by scientific name...',
+    egBrands: 'Egyptian brand names',
+    egEda: 'Check registration on the EDA site',
+    egFailed: 'The download failed. Check your connection and try again.',
+    ixTitle: 'Drug interaction check',
+    ixHint: 'Type two drugs (generic or brand) to see if a known interaction exists',
+    lblA: 'First drug', lblB: 'Second drug', check: 'Check interaction',
+    unknownDrug: 'Drug "X" is not in the database - try the generic or brand name',
+    sameDrug: 'You picked the same drug twice',
+    noIx: 'No known interaction in the database for this pair - check with a pharmacist',
+    none: 'No known interaction',
+    reason: 'Reason', effect: 'Expected effect', details: 'More details',
+    note: 'For healthcare professionals only - information only, not a substitute for clinical judgement',
+    sectionsTitle: 'Medical sectors',
+    pharmacy: 'Pharmacy', nursing: 'Nursing', medicine: 'Medicine', dentistry: 'Dentistry',
+    pharmacyText: 'The full drug database: search, categories and interaction check',
+    soon: 'Coming soon',
+    daily: 'DailyMed'
   };
 
   var SEV = {
-    contraindicated: { ar: 'ممنوع', en: 'Contraindicated' },
-    major: { ar: 'تداخل خطير', en: 'Major' },
-    moderate: { ar: 'تداخل متوسط', en: 'Moderate' },
-    minor: { ar: 'تداخل بسيط', en: 'Minor' }
+    contraindicated: 'Contraindicated',
+    major: 'Major',
+    moderate: 'Moderate',
+    minor: 'Minor'
   };
 
   var drugs = [], interactions = [], byId = {};
-  var state = { lang: localStorage.getItem('mg-lang') || 'ar', view: 'drugs', cat: 'all', q: '', eg: [], egq: '' };
+  var state = { view: 'drugs', cat: 'all', q: '', eg: [], egq: '' };
   var EG_SRC = './data/egyptian-drugs.csv';
   var EG_FALLBACKS = [
     'https://cdn.jsdelivr.net/gh/karem505/egyptian-drug-database@main/data/egyptian-drugs.csv',
@@ -83,7 +51,7 @@
   var EG_KEY = 'mg-eg-index-v1';
 
   function $(s) { return document.querySelector(s); }
-  function t(k) { return STR[state.lang][k] || k; }
+  function t(k) { return T[k]; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
   function loadJson(path) {
@@ -102,11 +70,7 @@
     return 'https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=' + encodeURIComponent(name);
   }
 
-  function applyLang() {
-    var L = state.lang;
-    document.documentElement.lang = L;
-    document.documentElement.dir = (L === 'ar') ? 'rtl' : 'ltr';
-    $('#langBtn').textContent = (L === 'ar') ? 'EN' : 'ع';
+  function applyText() {
     $('#tagline').textContent = t('tagline');
     document.querySelectorAll('.tab').forEach(function (b) { b.textContent = t('tabs')[b.dataset.view]; });
     $('#egTitle').textContent = t('egTitle');
@@ -127,17 +91,15 @@
     $('#secMedicine').textContent = t('medicine');
     $('#secDentistry').textContent = t('dentistry');
     ['#secSoon1', '#secSoon2', '#secSoon3'].forEach(function (s) { $(s).textContent = t('soon'); });
-    $('#discTitle').textContent = t('discTitle');
-    $('#discText').textContent = t('discText');
-    $('#discOk').textContent = t('discOk');
+    $('#ixNote').textContent = t('note');
   }
 
   function renderChips() {
     var cats = {};
-    drugs.forEach(function (d) { cats[d.category] = d.category_ar; });
+    drugs.forEach(function (d) { cats[d.category] = d.category_en; });
     var html = '<button class="chip' + (state.cat === 'all' ? ' active' : '') + '" data-cat="all">' + esc(t('all')) + '</button>';
     Object.keys(cats).forEach(function (c) {
-      var label = state.lang === 'ar' ? cats[c] : (drugs.find(function (d) { return d.category === c; }).category_en || c);
+      var label = drugs.find(function (d) { return d.category === c; }).category_en || c;
       html += '<button class="chip' + (state.cat === c ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(label) + '</button>';
     });
     $('#catChips').innerHTML = html;
@@ -160,13 +122,10 @@
     var ul = $('#drugList');
     $('#noResults').classList.toggle('hidden', list.length > 0);
     ul.innerHTML = list.map(function (d) {
-      var name = state.lang === 'ar' ? d.generic_ar : d.generic;
-      var alt = state.lang === 'ar' ? d.generic : d.generic_ar;
-      var cat = state.lang === 'ar' ? d.category_ar : d.category_en;
       return '<li><button class="drug-row" data-id="' + esc(d.id) + '" type="button">' +
-        '<span class="gen">' + esc(name) + '</span>' +
-        '<span class="brand">' + esc(alt) + ' — ' + esc(d.brands.join('، ')) + '</span>' +
-        '<span class="cat">' + esc(cat) + '</span></button></li>';
+        '<span class="gen">' + esc(d.generic) + '</span>' +
+        '<span class="brand">' + esc(d.generic_ar) + ' - ' + esc(d.brands.join(', ')) + '</span>' +
+        '<span class="cat">' + esc(d.category_en) + '</span></button></li>';
     }).join('');
     ul.querySelectorAll('.drug-row').forEach(function (b) {
       b.addEventListener('click', function () { openDrug(byId[b.dataset.id]); });
@@ -174,17 +133,14 @@
   }
 
   function openDrug(d) {
-    var L = state.lang;
-    var name = L === 'ar' ? d.generic_ar : d.generic;
-    var alt = L === 'ar' ? d.generic : d.generic_ar;
-    $('#dlgTitle').textContent = name;
+    $('#dlgTitle').textContent = d.generic;
     var body = '';
-    body += '<div class="dlg-block"><h3>' + esc(t('generic')) + '</h3><p>' + esc(alt) + '</p></div>';
+    body += '<div class="dlg-block"><h3>' + esc(t('generic')) + '</h3><p>' + esc(d.generic_ar) + '</p></div>';
     body += '<div class="dlg-block"><h3>' + esc(t('brands')) + '</h3><p>' +
       d.brands.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>';
-    body += '<div class="dlg-block"><h3>' + esc(t('category')) + '</h3><p>' + esc(L === 'ar' ? d.category_ar : d.category_en) + '</p></div>';
-    body += '<div class="dlg-block"><h3>' + esc(t('use')) + '</h3><p>' + esc(L === 'ar' ? d.use_ar : d.use_en) + '</p></div>';
-    body += '<div class="dlg-block warn"><h3>' + esc(t('warnings')) + '</h3><p>' + esc(L === 'ar' ? d.warn_ar : d.warn_en) + '</p></div>';
+    body += '<div class="dlg-block"><h3>' + esc(t('category')) + '</h3><p>' + esc(d.category_en) + '</p></div>';
+    body += '<div class="dlg-block"><h3>' + esc(t('use')) + '</h3><p>' + esc(d.use_en) + '</p></div>';
+    body += '<div class="dlg-block warn"><h3>' + esc(t('warnings')) + '</h3><p>' + esc(d.warn_en) + '</p></div>';
     body += '<a class="dlg-link" href="' + dailyLink(d) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a>';
     $('#dlgBody').innerHTML = body;
     var dlg = $('#drugDialog');
@@ -206,6 +162,46 @@
     return part || null;
   }
 
+  function suggestFor(inputId, listId) {
+    var input = $('#' + inputId), list = $('#' + listId);
+    function hide() { list.innerHTML = ''; list.style.display = 'none'; }
+    function render() {
+      var q = input.value.trim().toLowerCase();
+      if (q.length < 2) { hide(); return; }
+      var seen = {}, out = [];
+      function add(label, sub) {
+        var k = label.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push({ l: label, s: sub || '' });
+      }
+      drugs.forEach(function (d) {
+        if (d.hay.indexOf(q) !== -1) add(d.generic, d.brands[0] || '');
+      });
+      state.eg.forEach(function (d) {
+        if (out.length > 40) return;
+        if (d.g.toLowerCase().indexOf(q) === 0 || d.g.toLowerCase().indexOf(' ' + q) !== -1) add(d.g, d.b[0] || '');
+      });
+      out = out.slice(0, 8);
+      if (!out.length) { hide(); return; }
+      list.innerHTML = out.map(function (o) {
+        return '<div class="sug-item" data-v="' + esc(o.l) + '">' + esc(o.l) +
+          (o.s ? '<span class="sug-sub">' + esc(o.s) + '</span>' : '') + '</div>';
+      }).join('');
+      list.style.display = 'block';
+      list.querySelectorAll('.sug-item').forEach(function (it) {
+        it.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          input.value = it.dataset.v;
+          hide();
+        });
+      });
+    }
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.addEventListener('blur', function () { setTimeout(hide, 120); });
+  }
+
   function checkIx() {
     var aText = $('#ixA').value, bText = $('#ixB').value;
     var box = $('#ixResult');
@@ -222,21 +218,32 @@
     var found = interactions.find(function (x) {
       return (x.a === a.id && x.b === b.id) || (x.a === b.id && x.b === a.id);
     });
-    var L = state.lang;
-    var names = (L === 'ar' ? a.generic_ar + ' + ' + b.generic_ar : a.generic + ' + ' + b.generic);
+    var names = a.generic + ' + ' + b.generic;
     if (!found) {
       box.innerHTML = '<div class="ix-card">' +
-        '<span class="ix-badge sev-none">' + esc(L === 'ar' ? 'لا يوجد تداخل معروف' : 'No known interaction') + '</span>' +
+        '<span class="ix-badge sev-none">' + esc(t('none')) + '</span>' +
         '<h3>' + esc(names) + '</h3><p>' + esc(t('noIx')) + '</p></div>';
       return;
     }
-    var lbl = SEV[found.severity] ? SEV[found.severity][L] : found.severity;
-    box.innerHTML = '<div class="ix-card">' +
+    var lbl = SEV[found.severity] || found.severity;
+    var html = '<div class="ix-card">' +
       '<span class="ix-badge sev-' + esc(found.severity) + '">' + esc(lbl) + '</span>' +
       '<h3>' + esc(names) + '</h3>' +
-      '<p>' + esc(L === 'ar' ? found.ar : found.en) + '</p>' +
-      '<p class="src">' + esc(found.source) + '</p></div>';
+      '<p>' + esc(found.en) + '</p>';
+    if (found.mech_en) {
+      html += '<div class="ix-detail"><b>' + esc(t('reason')) + ':</b> ' + esc(found.mech_en) + '</div>';
+    }
+    if (found.risk_en) {
+      html += '<div class="ix-detail"><b>' + esc(t('effect')) + ':</b> ' + esc(found.risk_en) + '</div>';
+    }
+    if (found.link) {
+      html += '<a class="dlg-link" href="' + esc(found.link) + '" target="_blank" rel="noopener">' + esc(t('details')) + '</a>';
+    }
+    html += '<p class="src">' + esc(found.source) + '</p></div>';
+    box.innerHTML = html;
   }
+
+  /* Egypt index (EDA registry, downloaded once) */
 
   function egParseCsv(text) {
     var lines = text.split('\n');
@@ -346,20 +353,8 @@
     });
   }
 
-  function buildDatalist() {
-    $('#drugOptions').innerHTML = drugs.map(function (d) {
-      var label = state.lang === 'ar' ? d.generic_ar : d.generic;
-      return '<option value="' + esc(label) + '">' + esc(label + ' — ' + d.brands[0]) + '</option>';
-    }).join('');
-  }
-
   function init() {
-    applyLang();
-    $('#langBtn').addEventListener('click', function () {
-      state.lang = state.lang === 'ar' ? 'en' : 'ar';
-      localStorage.setItem('mg-lang', state.lang);
-      applyLang(); renderChips(); renderList(); buildDatalist(); $('#ixResult').innerHTML = '';
-    });
+    applyText();
     document.querySelectorAll('.tab').forEach(function (b) {
       b.addEventListener('click', function () { showView(b.dataset.view); });
     });
@@ -373,11 +368,9 @@
       egRenderList();
     }
     $('#ixCheck').addEventListener('click', checkIx);
+    suggestFor('ixA', 'sugA');
+    suggestFor('ixB', 'sugB');
     $('#dlgClose').addEventListener('click', function () { $('#drugDialog').close(); });
-    $('#discOk').addEventListener('click', function () {
-      localStorage.setItem('mg-disc', '1');
-      $('#disclaimer').classList.add('hidden');
-    });
 
     loadJson('data/drugs.json').then(function (d) {
       drugs = d;
@@ -388,8 +381,7 @@
       return loadJson('data/interactions.json');
     }).then(function (x) {
       interactions = x;
-      renderChips(); renderList(); buildDatalist();
-      if (!localStorage.getItem('mg-disc')) $('#disclaimer').classList.remove('hidden');
+      renderChips(); renderList();
     });
 
     if ('serviceWorker' in navigator) {
