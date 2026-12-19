@@ -29,6 +29,7 @@
     minor: 'Minor', moderate: 'Moderate', major: 'Major', unknown: 'Unknown',
     reason: 'Mechanism', effect: 'Expected effect', mgmt: 'What to do', details: 'Details on Drugs.com',
     ddinter: 'DDInter 2.0',
+    lblUse2: 'Uses', lblInter: 'Drug interactions',
     lblDose: 'Dose and administration', lblPop: 'Pregnancy and specific populations',
     lblGer: 'Elderly', lblPed: 'Children', lblBox: 'Boxed warning',
     lblCi: 'Contraindications', lblWarn: 'Warnings', lblForms: 'Dosage forms and strengths',
@@ -245,9 +246,10 @@
   function labelHtml(e) {
     if (!e) return '';
     var rows = [
-      ['lblDose', e.dose], ['lblForms', e.forms], ['lblPop', e.pop], ['lblPreg', e.preg],
-      ['lblLac', e.lac], ['lblGer', e.ger], ['lblPed', e.ped], ['lblBox', e.box],
-      ['lblCi', e.ci], ['lblWarn', e.warn], ['lblSide', e.side]
+      ['lblUse2', e.use], ['lblDose', e.dose], ['lblStr', e.str], ['lblForms', e.forms],
+      ['lblPop', e.pop], ['lblPreg', e.preg], ['lblLac', e.lac], ['lblGer', e.ger],
+      ['lblPed', e.ped], ['lblBox', e.box], ['lblCi', e.ci], ['lblWarn', e.warn],
+      ['lblSide', e.side], ['lblInter', e.inter]
     ];
     var html = '';
     rows.forEach(function (r) {
