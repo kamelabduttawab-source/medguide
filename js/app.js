@@ -35,6 +35,11 @@
     lblSrc: 'Source: DailyMed via openFDA - label updated',
     lblDoseShort: 'Usual dose', lblFood: 'With or without food', lblStr: 'Common strengths',
     showMore: 'Show more', showLess: 'Show less',
+    whatToExpect: 'What to expect',
+    exp_major: 'Usually avoided or used only under close medical supervision. Serious effects are possible - get medical help if you feel unwell.',
+    exp_moderate: 'May need a dose adjustment or monitoring. Tell your doctor or pharmacist if you notice new symptoms.',
+    exp_minor: 'Usually of little practical importance; no action normally needed.',
+    exp_unknown: 'Severity not rated in the source - treat with caution and check with a pharmacist.',
     note: 'For healthcare professionals only - interaction data from DDInter 2.0 (CC BY-NC-SA 4.0), a curated open database. Not a substitute for clinical judgement.',
     sectionsTitle: 'Medical sectors',
     pharmacy: 'Pharmacy', nursing: 'Nursing', medicine: 'Medicine', dentistry: 'Dentistry',
@@ -361,6 +366,9 @@
         '<h3>' + esc(names) + '</h3>';
       if (sev === 'none') {
         html += '<p>' + esc(t('noIx')) + '</p>';
+      }
+      if (sev !== 'none' && !cur) {
+        html += '<div class="ix-detail"><b>' + esc(t('whatToExpect')) + ':</b> ' + esc(t('exp_' + sev) || '') + '</div>';
       }
       if (cur) {
         html += '<p>' + esc(cur.en) + '</p>';
