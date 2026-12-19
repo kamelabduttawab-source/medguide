@@ -6,7 +6,7 @@ Output: data/labels.json.b64  (gzip+base64 JSON) and data/labels-meta.json
 
 Drugs are chosen evenly across every therapeutic section (see select_names),
 not by raw popularity. Only the label's own text is stored, section by
-section, with the effective date so the app can show the source and date.
+section, with a short summary cut out of those same sections.
 """
 import base64
 import collections
@@ -31,8 +31,10 @@ FIELDS = {
     "boxed_warning": "box",
     "contraindications": "ci",
     "warnings_and_cautions": "warn",
+    "adverse_reactions": "side",
 }
 MAXLEN = 3000
+FOOD_WORDS = ("food", "meal", "empty stomach", "fasting", "with water", "before breakfast")
 
 # Egyptian/INN spellings -> the US label spelling openFDA indexes
 SYNONYMS = {
@@ -97,6 +99,47 @@ def clean(text):
     return text[:MAXLEN]
 
 
+def sentences(text):
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    return [p.strip() for p in parts if p.strip()]
+
+
+def short_dose(text):
+    if not text:
+        return ""
+    out = ""
+    for sent in sentences(text):
+        if len(out) + len(sent) > 240 and out:
+            break
+        out = (out + " " + sent).strip()
+        if len(out) >= 120:
+            break
+    return out[:300]
+
+
+def food_note(text):
+    if not text:
+        return ""
+    for sent in sentences(text):
+        if any(w in sent.lower() for w in FOOD_WORDS):
+            return sent[:240]
+    return ""
+
+
+def strengths(text):
+    if not text:
+        return ""
+    seen, out = set(), []
+    for m in re.finditer(r"\d+(?:\.\d+)?\s?(?:mg|mcg|g|ml|%)", text, re.I):
+        v = " ".join(m.group(0).split()).upper()
+        if v not in seen:
+            seen.add(v)
+            out.append(v)
+        if len(out) >= 12:
+            break
+    return ", ".join(out)
+
+
 SECTIONS = [
     ("anti-infective", ["ANTIBIOTIC", "PENICILLIN", "CEPHALOSPORIN", "MACROLIDE", "QUINOLONE",
                         "TETRACYCLINE", "AMINOGLYCOSIDE", "ANTIFUNGAL", "ANTI-VIRAL", "ANTIVIRAL",
@@ -151,13 +194,6 @@ def section_of(cls):
 
 
 def select_names(limit=1000):
-    """Important drugs spread across every therapeutic section.
-
-    Each name is placed in one section from its Egyptian drug_class, ranked by
-    how many Egyptian products carry it, then drawn round-robin across the
-    sections so every specialty gets its share (one from each, then a second
-    from each, and so on). Cosmetics-only rows are skipped.
-    """
     sections = collections.defaultdict(collections.Counter)
     with open("data/egyptian-drugs.csv", encoding="utf-8", errors="replace") as f:
         for row in csv.DictReader(f):
@@ -192,7 +228,6 @@ def select_names(limit=1000):
                     out.append(name)
         i += 1
     print("sections=%d names=%d" % (len(sec_order), len(out)), flush=True)
-    print("per-section: " + ", ".join("%s=%d" % (c, len(queues[c])) for c in sec_order), flush=True)
     return out
 
 
@@ -221,6 +256,19 @@ def main():
             v = rec.get(src)
             if v:
                 entry[key] = clean(v[0] if isinstance(v, list) else v)
+        if entry.get("dose"):
+            sd = short_dose(entry["dose"])
+            if sd:
+                entry["dose_short"] = sd
+            fn = food_note(entry["dose"]) or food_note(entry.get("pop", ""))
+            if fn:
+                entry["food"] = fn
+        if entry.get("forms"):
+            st = strengths(entry["forms"])
+            if st:
+                entry["str"] = st
+        if entry.get("side"):
+            entry["side_short"] = short_dose(entry["side"])
         ef = rec.get("effective_time")
         if ef and len(ef) >= 8:
             entry["t"] = "%s-%s-%s" % (ef[0:4], ef[4:6], ef[6:8])
@@ -236,7 +284,7 @@ def main():
         if i % 100 == 0:
             print("  %d/%d" % (i, len(names)), flush=True)
 
-    payload = {"v": 1, "src": "DailyMed (openFDA)", "n": len(out), "map": out}
+    payload = {"v": 2, "src": "DailyMed (openFDA)", "n": len(out), "map": out}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     blob = base64.b64encode(gzip.compress(raw, 9)).decode("ascii")
     os.makedirs("data", exist_ok=True)
