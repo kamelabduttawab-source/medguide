@@ -17,6 +17,7 @@
     egSearch: 'Search by scientific name...',
     egBrands: 'Egyptian brand names',
     egEda: 'Check registration on the EDA site',
+    egStr: 'Available strengths in Egypt',
     egFailed: 'The download failed. Check your connection and try again.',
     ixTitle: 'Drug interaction check',
     ixHint: 'Type two drugs to see the known interaction and its severity',
@@ -63,7 +64,7 @@
     'https://cdn.jsdelivr.net/gh/karem505/egyptian-drug-database@main/data/egyptian-drugs.csv',
     'https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv'
   ];
-  var EG_KEY = 'mg-eg-index-v1';
+  var EG_KEY = 'mg-eg-index-v2';
 
   function $(s) { return document.querySelector(s); }
   function t(k) { return T[k]; }
@@ -466,8 +467,14 @@
       if (!/^[A-Za-z ()\,.\-+]+$/.test(name)) continue;
       var key = name.toUpperCase();
       var brand = (cols[iBrand] || '').trim();
-      if (!seen[key]) { seen[key] = { g: name, b: [] }; out.push(seen[key]); }
+      if (!seen[key]) { seen[key] = { g: name, b: [], s: [] }; out.push(seen[key]); }
       if (brand && seen[key].b.length < 2 && seen[key].b.indexOf(brand) === -1) seen[key].b.push(brand);
+      var re = /(\d+(?:\.\d+)?\s?(?:MG|MCG|G|ML|IU|%))(?:\s?\/\s?(?:\d+(?:\.\d+)?\s?(?:ML|G)))?/gi;
+      var m;
+      while ((m = re.exec(brand)) !== null) {
+        var sv = m[0].toUpperCase().replace(/\s+/g, ' ');
+        if (seen[key].s.indexOf(sv) === -1 && seen[key].s.length < 12) seen[key].s.push(sv);
+      }
     }
     out.sort(function (a, b) { return a.g.localeCompare(b.g); });
     return out;
@@ -509,14 +516,26 @@
 
   function egOpen(d) {
     $('#dlgTitle').textContent = d.g;
-    var body = '';
+    var short = '';
+    if (d.s && d.s.length) {
+      short += '<div class="dlg-block"><h3>' + esc(t('egStr')) + '</h3><p>' +
+        d.s.map(function (x) { return '<span class="brand-chip">' + esc(x) + '</span>'; }).join(' ') + '</p></div>';
+    }
     if (d.b.length) {
-      body += '<div class="dlg-block"><h3>' + esc(t('egBrands')) + '</h3><p>' +
+      short += '<div class="dlg-block"><h3>' + esc(t('egBrands')) + '</h3><p>' +
         d.b.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>';
     }
-    body += '<a class="dlg-link" href="' + dailyLink(d.g) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a> ';
-    body += '<a class="dlg-link" href="https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx" target="_blank" rel="noopener">' + esc(t('egEda')) + '</a>';
-    $('#dlgBody').innerHTML = body;
+    var full = '<a class="dlg-link" href="' + dailyLink(d.g) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a> ';
+    full += '<a class="dlg-link" href="https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx" target="_blank" rel="noopener">' + esc(t('egEda')) + '</a>';
+    var body = $('#dlgBody');
+    body.innerHTML = short + '<button type="button" class="ghost more-btn">' + esc(t('showMore')) + '</button>' +
+      '<div class="full hidden">' + full + '</div>';
+    var btn = body.querySelector('.more-btn');
+    btn.addEventListener('click', function () {
+      var box = body.querySelector('.full');
+      var hidden = box.classList.toggle('hidden');
+      btn.textContent = hidden ? t('showMore') : t('showLess');
+    });
     var dlg = $('#drugDialog');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
