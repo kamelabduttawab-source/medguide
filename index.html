@@ -13,7 +13,7 @@
 .sug{display:none;position:absolute;z-index:30;left:0;right:0;margin-top:4px;
   background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;
   box-shadow:0 8px 24px rgba(0,0,0,.15)}
-.field{position:relative}
+.field,.searchbox{position:relative}
 .sug-item{padding:10px 12px;font-size:.95rem;cursor:pointer;border-bottom:1px solid var(--line)}
 .sug-item:last-child{border-bottom:none}
 .sug-item:hover{background:var(--brand-soft)}
@@ -44,6 +44,7 @@
   <section id="view-drugs" class="view">
     <div class="searchbox">
       <input id="search" type="search" autocomplete="off" spellcheck="false">
+      <div id="sugSearch" class="sug"></div>
     </div>
     <div id="catChips" class="chips" role="group"></div>
     <ul id="drugList" class="list"></ul>
@@ -72,6 +73,7 @@
     <div id="egTools" class="hidden">
       <div class="searchbox">
         <input id="egSearch" type="search" autocomplete="off" spellcheck="false">
+        <div id="sugEg" class="sug"></div>
       </div>
       <p id="egCount" class="hint"></p>
       <ul id="egList" class="list"></ul>
