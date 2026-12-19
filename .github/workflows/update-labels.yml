@@ -1,0 +1,32 @@
+name: Update drug labels
+
+on:
+  schedule:
+    - cron: '0 5 * * 0'   # every Sunday 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pull label sections from DailyMed (openFDA)
+        run: python scripts/build_labels.py
+      - name: Commit if changed
+        run: |
+          git config user.name "medguide-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/labels.json.b64 data/labels-meta.json
+          if git diff --staged --quiet; then
+            echo "No change"
+          else
+            git commit -m "chore: refresh top-1000 drug labels (DailyMed/openFDA)"
+            git pull --rebase origin main
+            git push
+          fi
