@@ -167,11 +167,29 @@
           '<span class="cat">' + esc(eg ? 'Egypt' : 'index') + '</span></button></li>');
       }
     }
+    if (q.length >= 3 && state.eg.length) {
+      var seenEg = {};
+      if (ixDb) for (var k = 0; k < ixDb.names.length; k++) seenEg[ixDb.names[k].toLowerCase()] = 1;
+      drugs.forEach(function (d) { seenEg[d.generic.toLowerCase()] = 1; });
+      var egAdded = 0;
+      for (var e2 = 0; e2 < state.eg.length && egAdded < 60; e2++) {
+        var ed = state.eg[e2];
+        var el = ed.g.toLowerCase();
+        if (el.indexOf(q) === -1 || seenEg[el]) continue;
+        seenEg[el] = 1; egAdded++;
+        rows.push('<li><button class="drug-row" data-egidx="' + e2 + '" type="button">' +
+          '<span class="gen">' + esc(ed.g) + '</span>' +
+          '<span class="brand">' + esc(ed.b[0] || '') + '</span>' +
+          '<span class="cat">Egypt</span></button></li>');
+      }
+    }
     $('#noResults').classList.toggle('hidden', rows.length > 0);
     ul.innerHTML = rows.join('');
     ul.querySelectorAll('.drug-row').forEach(function (b) {
       if (b.dataset.ix !== undefined) {
         b.addEventListener('click', function () { openIxDrug(+b.dataset.ix); });
+      } else if (b.dataset.egidx !== undefined) {
+        b.addEventListener('click', function () { egOpen(state.eg[+b.dataset.egidx]); });
       } else {
         b.addEventListener('click', function () { openDrug(byId[b.dataset.id]); });
       }
