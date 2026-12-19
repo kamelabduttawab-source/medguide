@@ -1,9 +1,10 @@
-const CACHE = 'medguide-v6';
+const CACHE = 'medguide-v7';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './js/app.js',
+  './js/ref.js',
   './data/drugs.json.b64',
   './data/interactions.json.b64',
   './data/ix.json.b64',

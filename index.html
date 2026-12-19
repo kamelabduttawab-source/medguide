@@ -19,6 +19,10 @@
 .sug-item:hover{background:var(--brand-soft)}
 .sug-sub{display:block;font-size:.75rem;color:var(--muted)}
 .ix-detail{font-size:.9rem;margin-top:8px;line-height:1.6}
+.ix-ref{font-size:.9rem;line-height:1.6;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.ix-ref h4{margin:12px 0 4px}
+.ref-list{margin:0;padding-inline-start:18px}
+.ref-list li{margin-bottom:6px}
 .more-btn{display:block;width:100%;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:none;font:inherit;cursor:pointer}
 </style>
 </head>
@@ -64,6 +68,7 @@
     <button id="ixCheck" class="primary" type="button"></button>
     <div id="ixResult" class="result"></div>
     <p id="ixNote" class="hint"></p>
+    <div id="ixRef" class="ix-ref"></div>
   </section>
 
   <section id="view-egypt" class="view hidden">
@@ -117,5 +122,6 @@
 </dialog>
 
 <script src="js/app.js"></script>
+<script src="js/ref.js"></script>
 </body>
 </html>
