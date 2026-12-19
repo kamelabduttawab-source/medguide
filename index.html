@@ -26,6 +26,7 @@
 <nav class="tabs" role="tablist">
   <button class="tab active" data-view="drugs" type="button" role="tab"></button>
   <button class="tab" data-view="interactions" type="button" role="tab"></button>
+  <button class="tab" data-view="egypt" type="button" role="tab"></button>
   <button class="tab" data-view="sections" type="button" role="tab"></button>
 </nav>
 
@@ -49,6 +50,20 @@
     <datalist id="drugOptions"></datalist>
     <button id="ixCheck" class="primary" type="button"></button>
     <div id="ixResult" class="result"></div>
+  </section>
+
+  <section id="view-egypt" class="view hidden">
+    <h2 id="egTitle"></h2>
+    <p class="hint" id="egIntro"></p>
+    <button id="egBtn" class="primary" type="button"></button>
+    <p id="egLoaded" class="hint"></p>
+    <div id="egTools" class="hidden">
+      <div class="searchbox">
+        <input id="egSearch" type="search" autocomplete="off" spellcheck="false">
+      </div>
+      <p id="egCount" class="hint"></p>
+      <ul id="egList" class="list"></ul>
+    </div>
   </section>
 
   <section id="view-sections" class="view hidden">
