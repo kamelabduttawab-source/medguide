@@ -1,4 +1,4 @@
-const CACHE = 'medguide-v5';
+const CACHE = 'medguide-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,17 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  const path = new URL(req.url).pathname;
+  if (path.indexOf('/data/') !== -1 || path.indexOf('egyptian-drugs.csv') !== -1) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
