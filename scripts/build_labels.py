@@ -31,7 +31,6 @@ FOOD_WORDS = ("food", "meal", "empty stomach", "fasting", "with water", "before 
 HEAD_RE = re.compile(r"^\d+(?:\.\d+)*\s+[A-Z][A-Z ,&()/.\-]{4,}\s+")
 BOILER = ("the following", "because clinical trials", "adverse reactions", "in clinical trials",
           "the most common", "the safety", "section", "see boxed warning")
-
 SYNONYMS = {
     "salbutamol": "albuterol", "cefalexin": "cephalexin", "cefradine": "cephradine",
     "paracetamol": "acetaminophen", "acetylsalicylic acid": "aspirin", "frusemide": "furosemide",
@@ -68,18 +67,15 @@ def query_any(term):
 
 
 def clean(text):
-    text = " ".join(str(text).split())
-    return text[:3000]
+    return " ".join(str(text).split())[:3000]
 
 
 def strip_head(text):
-    out = HEAD_RE.sub("", text.strip(), count=1)
-    return out.strip()
+    return HEAD_RE.sub("", text.strip(), count=1).strip()
 
 
 def sentences(text):
-    parts = re.split(r"(?<=[.!?])\s+", text.strip())
-    return [p.strip() for p in parts if p.strip()]
+    return [p.strip() for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p.strip()]
 
 
 def short_dose(text):
@@ -119,6 +115,26 @@ def strengths(text):
         if len(out) >= 12:
             break
     return ", ".join(out)
+
+
+def top_uses(text):
+    if not text:
+        return ""
+    body = strip_head(text)[:600]
+    parts = [x.strip(" .:-") for x in body.split(";")]
+    if len(parts) < 2:
+        parts = sentences(body)
+    out = []
+    for x in parts:
+        x = x.strip(" .:-")
+        if len(x) < 4:
+            continue
+        if len(x) > 70:
+            x = x[:70].rsplit(" ", 1)[0]
+        out.append(x)
+        if len(out) >= 4:
+            break
+    return "; ".join(out)
 
 
 def short_side(text):
@@ -173,7 +189,6 @@ SECTIONS = [
                            "MINERAL", "FOLIC", "ELECTROLYTE", "SUPPLEMENT"]),
     ("obstetrics-gynecology", ["VAGINAL", "CONTRACEPTIVE", "UTERINE", "MENSTRUAL", "UTERO", "TOCOLYTIC"]),
 ]
-
 NON_DRUG = ["MILK", "FORMULA", "CANDY", "CHOCOLATE", "TEA ", "JUICE", "WATER", "HONEY", "SYRUP FOOD",
             "SOAP", "SHAMPOO", "CREAM BASE", "OIL ", "SALINE", "PLASMA SUB", "VACCINE", "SERUM"]
 COSMETIC_ONLY = ["SKIN CARE", "HAIR CARE", "SUN BLOCK", "SUNSCREEN", "SOAP", "MOISTUR", "WHITENING",
@@ -209,10 +224,8 @@ def select_names(limit=1000):
             if not sec:
                 continue
             sections[sec][sci.upper()] += 1
-
     queues = {sec: [n for n, _c in cnt.most_common()] for sec, cnt in sections.items()}
     sec_order = sorted(queues, key=lambda c: -len(queues[c]))
-
     out, seen = [], set()
     i = 0
     while len(out) < limit and any(len(queues[c]) > i for c in sec_order):
@@ -271,7 +284,15 @@ def main():
         sid = rec.get("set_id")
         if sid:
             entry["sid"] = sid
-        gn = (rec.get("openfda") or {}).get("generic_name")
+        of = rec.get("openfda") or {}
+        ph = of.get("pharm_class_epc") or of.get("pharm_class_moa") or of.get("pharm_class_cs")
+        if ph:
+            entry["ph"] = " ".join(str(ph[0]).split())[:120]
+        if entry.get("use"):
+            tu = top_uses(entry["use"])
+            if tu:
+                entry["uses"] = tu
+        gn = of.get("generic_name")
         if gn:
             entry["gn"] = gn[0]
         if entry:
@@ -279,7 +300,6 @@ def main():
         time.sleep(0.25)
         if i % 100 == 0:
             print("  %d/%d" % (i, len(names)), flush=True)
-
     payload = {"v": 1, "src": "DailyMed (openFDA)", "n": len(out), "map": out}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     blob = base64.b64encode(gzip.compress(raw, 9)).decode("ascii")
@@ -287,19 +307,9 @@ def main():
     with open("data/labels.json.b64", "w", encoding="ascii") as f:
         f.write(blob)
     with open("data/labels-meta.json", "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "source": "DailyMed (openFDA drug label API)",
-                "wanted": len(names),
-                "found": len(out),
-                "missing": len(missing),
-                "bytes": len(blob),
-                "missing_sample": missing[:40],
-            },
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
+        json.dump({"source": "DailyMed (openFDA drug label API)", "wanted": len(names), "found": len(out),
+                   "missing": len(missing), "bytes": len(blob), "missing_sample": missing[:40]},
+                  f, ensure_ascii=False, indent=2)
     print("found=%d missing=%d b64=%d" % (len(out), len(missing), len(blob)))
 
 
