@@ -10,9 +10,8 @@
       noResults: 'مفيش دواء بالاسم ده',
       generic: 'الاسم العلمي', brands: 'أسماء تجارية شائعة', category: 'التصنيف',
       use: 'الاستخدام', warnings: 'تنبيهات', more: 'اقرأ المزيد على DailyMed ↗',
-      egTab: 'الدليل المصري',
       egTitle: 'الدليل المصري للأدوية',
-      egIntro: 'كل الأسماء العلمية المسجّلة في السوق المصري (مأخوذة من سجل هيئة الدواء). التحميل مرة واحدة (~3.6 ميجا) وبعدها يشتغل أوفلاين.',
+      egIntro: 'كل الأسماء العلمية المسجّلة في السوق المصري (مأخوذة من سجل هيئة الدواء). التحميل مرة واحدة (~٣.٦ ميجا) وبعدها يشتغل أوفلاين.',
       egLoad: 'تحميل الدليل',
       egLoading: 'بيحمّل ويفهرس...',
       egLoaded: 'جاهز — X اسم علمي',
@@ -76,7 +75,11 @@
 
   var drugs = [], interactions = [], byId = {};
   var state = { lang: localStorage.getItem('mg-lang') || 'ar', view: 'drugs', cat: 'all', q: '', eg: [], egq: '' };
-  var EG_SRC = 'https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv';
+  var EG_SRC = './data/egyptian-drugs.csv';
+  var EG_FALLBACKS = [
+    'https://cdn.jsdelivr.net/gh/karem505/egyptian-drug-database@main/data/egyptian-drugs.csv',
+    'https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv'
+  ];
   var EG_KEY = 'mg-eg-index-v1';
 
   function $(s) { return document.querySelector(s); }
@@ -308,10 +311,18 @@
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
 
+  function egFetchCsv(urls) {
+    if (!urls.length) return Promise.reject(new Error('no source'));
+    return fetch(urls[0]).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.text();
+    }).catch(function () { return egFetchCsv(urls.slice(1)); });
+  }
+
   function egLoad(btn) {
     btn.disabled = true;
     btn.textContent = t('egLoading');
-    fetch(EG_SRC).then(function (r) { return r.text(); }).then(function (txt) {
+    egFetchCsv([EG_SRC].concat(EG_FALLBACKS)).then(function (txt) {
       state.eg = egParseCsv(txt);
       egSave();
       btn.classList.add('hidden');
