@@ -1,4 +1,4 @@
-const CACHE = 'medguide-v9';
+const CACHE = 'medguide-v10';
 const ASSETS = [
   './',
   './index.html',
