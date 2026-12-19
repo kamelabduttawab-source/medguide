@@ -27,5 +27,6 @@ jobs:
             echo "No change"
           else
             git commit -m "chore: refresh drug interaction database (DDInter 2.0)"
+            git pull --rebase origin main
             git push
           fi
