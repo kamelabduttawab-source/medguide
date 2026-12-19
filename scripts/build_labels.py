@@ -30,46 +30,26 @@ FIELDS = {
     "adverse_reactions": "side",
     "drug_interactions": "inter",
 }
-MAXLEN = 3000
 FOOD_WORDS = ("food", "meal", "empty stomach", "fasting", "with water", "before breakfast")
+HEAD_RE = re.compile(r"^\d+(?:\.\d+)*\s+[A-Z][A-Z ,&()/.\-]{4,}\s+")
+BOILER = ("the following", "because clinical trials", "adverse reactions", "in clinical trials",
+          "the most common", "the safety", "section", "see boxed warning")
 
 SYNONYMS = {
-    "salbutamol": "albuterol",
-    "cefalexin": "cephalexin",
-    "cefradine": "cephradine",
-    "paracetamol": "acetaminophen",
-    "acetylsalicylic acid": "aspirin",
-    "frusemide": "furosemide",
-    "ciclosporin": "cyclosporine",
-    "adrenaline": "epinephrine",
-    "noradrenaline": "norepinephrine",
-    "pethidine": "meperidine",
-    "rifampicin": "rifampin",
-    "phenobarbitone": "phenobarbital",
-    "amoxycillin": "amoxicillin",
-    "co-trimoxazole": "sulfamethoxazole",
-    "glibenclamide": "glyburide",
-    "indometacin": "indomethacin",
-    "hyoscine": "scopolamine",
-    "oestradiol": "estradiol",
-    "norethisterone": "norethindrone",
-    "hydroxycarbamide": "hydroxyurea",
-    "mesalazine": "mesalamine",
-    "suxamethonium": "succinylcholine",
-    "beclometasone": "beclomethasone",
-    "chlorphenamine": "chlorpheniramine",
-    "lignocaine": "lidocaine",
-    "benzylpenicillin": "penicillin g",
-    "phenoxymethylpenicillin": "penicillin v",
-    "sodium valproate": "valproic acid",
-    "valproate": "valproic acid",
-    "ethinylestradiol": "ethinyl estradiol",
-    "glyceryl trinitrate": "nitroglycerin",
-    "chlortalidone": "chlorthalidone",
-    "colestyramine": "cholestyramine",
-    "aluminium hydroxide": "aluminum hydroxide",
-    "povidone- iodine": "povidone-iodine",
-    "povidone iodine": "povidone-iodine",
+    "salbutamol": "albuterol", "cefalexin": "cephalexin", "cefradine": "cephradine",
+    "paracetamol": "acetaminophen", "acetylsalicylic acid": "aspirin", "frusemide": "furosemide",
+    "ciclosporin": "cyclosporine", "adrenaline": "epinephrine", "noradrenaline": "norepinephrine",
+    "pethidine": "meperidine", "rifampicin": "rifampin", "phenobarbitone": "phenobarbital",
+    "amoxycillin": "amoxicillin", "co-trimoxazole": "sulfamethoxazole", "glibenclamide": "glyburide",
+    "indometacin": "indomethacin", "hyoscine": "scopolamine", "oestradiol": "estradiol",
+    "norethisterone": "norethindrone", "hydroxycarbamide": "hydroxyurea", "mesalazine": "mesalamine",
+    "suxamethonium": "succinylcholine", "beclometasone": "beclomethasone",
+    "chlorphenamine": "chlorpheniramine", "lignocaine": "lidocaine", "benzylpenicillin": "penicillin g",
+    "phenoxymethylpenicillin": "penicillin v", "sodium valproate": "valproic acid",
+    "valproate": "valproic acid", "ethinylestradiol": "ethinyl estradiol",
+    "glyceryl trinitrate": "nitroglycerin", "chlortalidone": "chlorthalidone",
+    "colestyramine": "cholestyramine", "aluminium hydroxide": "aluminum hydroxide",
+    "povidone- iodine": "povidone-iodine", "povidone iodine": "povidone-iodine",
 }
 
 
@@ -92,7 +72,12 @@ def query_any(term):
 
 def clean(text):
     text = " ".join(str(text).split())
-    return text[:MAXLEN]
+    return text[:3000]
+
+
+def strip_head(text):
+    out = HEAD_RE.sub("", text.strip(), count=1)
+    return out.strip()
 
 
 def sentences(text):
@@ -103,6 +88,7 @@ def sentences(text):
 def short_dose(text):
     if not text:
         return ""
+    text = strip_head(text)
     out = ""
     for sent in sentences(text):
         if len(out) + len(sent) > 240 and out:
@@ -127,13 +113,30 @@ def strengths(text):
         return ""
     seen, out = set(), []
     for m in re.finditer(r"\d+(?:\.\d+)?\s?(?:mg|mcg|g|ml|%)", text, re.I):
-        v = " ".join(m.group(0).split()).upper()
-        if v not in seen:
-            seen.add(v)
-            out.append(v)
+        raw = " ".join(m.group(0).split()).upper()
+        raw = re.sub(r"(\d)([A-Z%])", r"\1 \2", raw)
+        key = raw.replace(" ", "")
+        if key not in seen:
+            seen.add(key)
+            out.append(raw)
         if len(out) >= 12:
             break
     return ", ".join(out)
+
+
+def short_side(text):
+    if not text:
+        return ""
+    body = strip_head(text)
+    buf, count = "", 0
+    for sent in sentences(body):
+        if count == 0 and sent.lower().startswith(BOILER):
+            continue
+        buf = (buf + " " + sent).strip()
+        count += 1
+        if len(buf) >= 120 or count >= 3:
+            break
+    return (buf or body)[:300]
 
 
 SECTIONS = [
@@ -264,7 +267,7 @@ def main():
             if st:
                 entry["str"] = st
         if entry.get("side"):
-            entry["side_short"] = short_dose(entry["side"])
+            entry["side_short"] = short_side(entry["side"])
         ef = rec.get("effective_time")
         if ef and len(ef) >= 8:
             entry["t"] = "%s-%s-%s" % (ef[0:4], ef[4:6], ef[6:8])
