@@ -28,6 +28,11 @@
     minor: 'Minor', moderate: 'Moderate', major: 'Major', unknown: 'Unknown',
     reason: 'Mechanism', effect: 'Expected effect', details: 'Details on Drugs.com',
     ddinter: 'DDInter 2.0',
+    lblDose: 'Dose and administration', lblPop: 'Pregnancy and specific populations',
+    lblGer: 'Elderly', lblPed: 'Children', lblBox: 'Boxed warning',
+    lblCi: 'Contraindications', lblWarn: 'Warnings', lblForms: 'Dosage forms and strengths',
+    lblPreg: 'Pregnancy', lblLac: 'Breastfeeding',
+    lblSrc: 'Source: DailyMed via openFDA - label updated',
     note: 'For healthcare professionals only - interaction data from DDInter 2.0 (CC BY-NC-SA 4.0), a curated open database. Not a substitute for clinical judgement.',
     sectionsTitle: 'Medical sectors',
     pharmacy: 'Pharmacy', nursing: 'Nursing', medicine: 'Medicine', dentistry: 'Dentistry',
@@ -39,7 +44,8 @@
   var SEV = { 0: 'minor', 1: 'moderate', 2: 'major', 3: 'unknown' };
 
   var drugs = [], interactions = [], byId = {};
-  var ixDb = null;          /* { names: [...], low: [...], map: Map } */
+  var ixDb = null;
+  var labelsDb = null, labelsLoading = null;
   var ixLoading = null;
   var state = { view: 'drugs', cat: 'all', q: '', eg: [], egq: '' };
   var EG_SRC = './data/egyptian-drugs.csv';
@@ -91,8 +97,6 @@
     ['#secSoon1', '#secSoon2', '#secSoon3'].forEach(function (s) { $(s).textContent = t('soon'); });
     $('#ixNote').textContent = t('note');
   }
-
-  /* ---------- curated drug list ---------- */
 
   function renderChips() {
     var cats = {};
@@ -163,6 +167,63 @@
     });
   }
 
+  /* ---------- DailyMed label sections (top 1000) ---------- */
+
+  function ensureLabels() {
+    if (labelsDb) return Promise.resolve(labelsDb);
+    if (labelsLoading) return labelsLoading;
+    labelsLoading = loadGzJson('data/labels.json').then(function (raw) {
+      var map = raw.map || {};
+      var idx = {};
+      Object.keys(map).forEach(function (k) {
+        var e = map[k];
+        idx[k.toLowerCase()] = e;
+        var base = k.split('(')[0].trim().toLowerCase();
+        if (base && !idx[base]) idx[base] = e;
+        if (e.gn) {
+          String(e.gn).split(';').forEach(function (g) {
+            var gl = g.trim().toLowerCase();
+            if (gl && !idx[gl]) idx[gl] = e;
+          });
+        }
+      });
+      labelsDb = { idx: idx, src: raw.src || 'DailyMed' };
+      return labelsDb;
+    });
+    return labelsLoading;
+  }
+
+  function labelFor(name) {
+    if (!labelsDb) return null;
+    var l = String(name || '').toLowerCase();
+    if (labelsDb.idx[l]) return labelsDb.idx[l];
+    var base = l.split('(')[0].trim();
+    return labelsDb.idx[base] || null;
+  }
+
+  function labelHtml(e) {
+    if (!e) return '';
+    var rows = [
+      ['lblDose', e.dose], ['lblForms', e.forms], ['lblPop', e.pop], ['lblPreg', e.preg],
+      ['lblLac', e.lac], ['lblGer', e.ger], ['lblPed', e.ped], ['lblBox', e.box],
+      ['lblCi', e.ci], ['lblWarn', e.warn]
+    ];
+    var html = '';
+    rows.forEach(function (r) {
+      if (r[1]) html += '<div class="dlg-block"><h3>' + esc(t(r[0]) || r[0]) + '</h3><p>' + esc(r[1]) + '</p></div>';
+    });
+    if (e.t) html += '<p class="src">' + esc(t('lblSrc')) + ' ' + esc(e.t) + '</p>';
+    return html;
+  }
+
+  function attachLabel(host, name) {
+    ensureLabels().then(function () {
+      var e = labelFor(name);
+      if (!e) return;
+      host.insertAdjacentHTML('beforeend', labelHtml(e));
+    }).catch(function () {});
+  }
+
   function openIxDrug(i) {
     var name = ixDb.names[i];
     var eg = egFind(name);
@@ -174,7 +235,9 @@
         eg.b.map(function (b) { return '<span class="brand-chip">' + esc(b) + '</span>'; }).join('') + '</p></div>');
     }
     parts.push('<a class="dlg-link" href="' + dailyLink(name) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a>');
-    $('#dlgBody').innerHTML = parts.join('');
+    var body = $('#dlgBody');
+    body.innerHTML = parts.join('');
+    attachLabel(body, name);
     var dlg = $('#drugDialog');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
@@ -190,6 +253,7 @@
     body += '<div class="dlg-block warn"><h3>' + esc(t('warnings')) + '</h3><p>' + esc(d.warn_en) + '</p></div>';
     body += '<a class="dlg-link" href="' + dailyLink(d.generic) + '" target="_blank" rel="noopener">' + esc(t('more')) + '</a>';
     $('#dlgBody').innerHTML = body;
+    attachLabel($('#dlgBody'), d.generic);
     var dlg = $('#drugDialog');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
