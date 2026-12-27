@@ -1,12 +1,11 @@
 {
   "source": "DailyMed (openFDA drug label API)",
   "wanted": 1000,
-  "found": 646,
-  "missing": 354,
-  "bytes": 2879988,
+  "found": 649,
+  "missing": 351,
+  "bytes": 2898964,
   "missing_sample": [
     "POTASSIUM SODIUM HYDROGEN CITRATE",
-    "FINERENONE",
     "LACTOFERRIN",
     "SODIUM CARBOXYMETHYLCELLULOSE",
     "RITODRINE",
@@ -44,6 +43,7 @@
     "NIMESULIDE",
     "OLEYL POLYPEPTIDE",
     "PHENOTHRIN",
-    "CONJUCATED ESTROGEN"
+    "CONJUCATED ESTROGEN",
+    "L-ORNITHINE-L-ASPARTATE"
   ]
 }
